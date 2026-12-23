@@ -1,0 +1,968 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamForge — AI Powered Paper Setter</title>
+  <link rel="icon" type="image/png" href="{% static 'paper_setter/examforge-icon.png' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { font-family: 'Inter', system-ui, sans-serif; background-color: #f8fafc; color: #0f172a; overflow-x: hidden; max-width: 100%; }
+    h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; vertical-align: middle; }
+    .hidden-view { display: none !important; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      #a4-paper-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <!-- Toast Banner -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- 1. WELCOME VIEW                                           -->
+  <!-- ========================================================= -->
+  <div id="view-welcome" class="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-white to-blue-50/40">
+    <header class="w-full border-b border-slate-200/80 bg-white/90 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="{% static 'paper_setter/examforge-logo.png' %}" alt="ExamForge Logo" class="h-9 sm:h-10 w-auto object-contain" />
+          <span class="hidden sm:inline-block text-xs font-medium text-slate-500 border-l border-slate-200 pl-3">AI Powered Paper Setter</span>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="app.handleDashboardNav()" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">Dashboard</button>
+          <button onclick="app.openAuth('login')" class="px-4 py-2 rounded-lg text-sm font-semibold text-brand-800 border border-brand-200 hover:bg-brand-50 transition">Sign in</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-12 sm:py-16">
+      <div class="text-center max-w-3xl mx-auto">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 text-xs font-semibold tracking-wide uppercase mb-6">
+          <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+          AI-Powered Academic Assessment Suite
+        </span>
+        <h1 class="font-display text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight mb-5">
+          Welcome to <span class="text-brand-800">ExamForge</span>
+        </h1>
+        <p class="text-base sm:text-lg text-slate-600 leading-relaxed mb-8">
+          Design balanced, Bloom's-aligned university question papers in minutes. Upload your syllabus or lecture notes,
+          calibrate difficulty and marks, refine AI-recommended questions with semantic duplicate detection, and export
+          print-ready PDF or Word papers.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+          <button id="btn-try-free" onclick="app.startTrial()" class="px-6 py-3 rounded-xl bg-brand-900 hover:bg-brand-800 text-white font-semibold text-sm shadow-sm transition inline-flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">rocket_launch</span>
+            Try free (2 papers)
+          </button>
+          <button onclick="app.openAuth('register')" class="px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-300 shadow-sm transition">
+            Create account
+          </button>
+          <button onclick="app.openAuth('login')" class="px-5 py-3 rounded-xl text-brand-800 hover:bg-brand-50 font-semibold text-sm transition">
+            Sign in
+          </button>
+        </div>
+      </div>
+
+      <!-- 5-Step Workflow Section -->
+      <section class="mt-16">
+        <div class="text-center mb-8">
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">How ExamForge Works</h2>
+          <p class="text-sm text-slate-500 mt-1">5-Step Automated Assessment Workflow</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <span class="text-[11px] font-bold tracking-wider uppercase text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">STEP 1</span>
+            <h3 class="font-display font-bold text-slate-900 mt-3 mb-1.5">Set Structure</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Define sections, marks, compulsory attempts, and duration.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <span class="text-[11px] font-bold tracking-wider uppercase text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">STEP 2</span>
+            <h3 class="font-display font-bold text-slate-900 mt-3 mb-1.5">Ingest Notes</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Upload PDFs, DOCX, URLs, or paste syllabus text for NLP extraction.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <span class="text-[11px] font-bold tracking-wider uppercase text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">STEP 3</span>
+            <h3 class="font-display font-bold text-slate-900 mt-3 mb-1.5">Difficulty &amp; Bloom</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Balance Easy/Med/Hard &amp; cognitive Bloom's taxonomy levels.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <span class="text-[11px] font-bold tracking-wider uppercase text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">STEP 4</span>
+            <h3 class="font-display font-bold text-slate-900 mt-3 mb-1.5">AI Audit &amp; Edit</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Replace, regenerate, edit, and check semantic duplicate items.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <span class="text-[11px] font-bold tracking-wider uppercase text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">STEP 5</span>
+            <h3 class="font-display font-bold text-slate-900 mt-3 mb-1.5">PDF &amp; Word</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Export print-ready A4 paper, Set A/B shuffle &amp; answer key.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. AUTH VIEW (REGISTRATION / SIGN IN)                     -->
+  <!-- ========================================================= -->
+  <div id="view-auth" class="hidden-view min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div class="max-w-5xl w-full bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-12">
+      <!-- Left info panel -->
+      <div class="md:col-span-5 bg-brand-900 text-white p-8 flex flex-col justify-between">
+        <div>
+          <div class="bg-white rounded-xl px-3.5 py-2 inline-flex items-center shadow-sm mb-8">
+            <img src="{% static 'paper_setter/examforge-logo.png' %}" alt="ExamForge Logo" class="h-8 w-auto object-contain" />
+          </div>
+          <h2 class="font-display text-2xl font-bold leading-snug mb-3">Smarter Assessment, Simplified Creation</h2>
+          <p class="text-sm text-blue-100 leading-relaxed mb-6">
+            Centralize your departmental question bank, prevent duplicate items, and generate print-ready A4 papers with automated Bloom's calibration.
+          </p>
+          <ul class="space-y-3 text-sm text-blue-50">
+            <li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-blue-300">check_circle</span> Automated Blueprint Alignment</li>
+            <li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-blue-300">check_circle</span> Custom Notes &amp; PDF Syllabus Ingestion</li>
+            <li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-blue-300">check_circle</span> Instant PDF &amp; Word Export</li>
+          </ul>
+        </div>
+        <button onclick="app.showWelcome()" class="mt-8 text-xs font-semibold text-blue-200 hover:text-white inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]">arrow_back</span> Back to Welcome Page
+        </button>
+      </div>
+
+      <!-- Right form panel -->
+      <div class="md:col-span-7 p-6 sm:p-8">
+        <div class="flex border-b border-slate-200 mb-6">
+          <button id="tab-auth-register" onclick="app.switchAuthTab('register')" class="pb-3 px-4 text-sm font-semibold border-b-2 border-brand-800 text-brand-900">Professor Registration</button>
+          <button id="tab-auth-login" onclick="app.switchAuthTab('login')" class="pb-3 px-4 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Faculty Sign In</button>
+        </div>
+
+        <form id="form-register" onsubmit="app.submitRegister(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name (with academic title)</label>
+            <input type="text" name="full_name" required placeholder="e.g., Dr. Elena Vance" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">University / Institution</label>
+              <input type="text" name="institution" required value="Greenfield Institute of Technology" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+              <input type="text" name="department" required value="Computer Science and Engineering" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Institutional Email</label>
+            <input type="email" name="email" required placeholder="professor@university.edu" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input type="password" name="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white font-semibold text-sm transition">
+            Create Faculty Account &rarr;
+          </button>
+        </form>
+
+        <form id="form-login" onsubmit="app.submitLogin(event)" class="hidden-view space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Institutional Email</label>
+            <input type="email" name="email" required placeholder="professor@university.edu" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input type="password" name="password" required placeholder="Enter your password" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white font-semibold text-sm transition">
+            Sign In to Workspace &rarr;
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. WORKSPACE SHELL (DASHBOARD / BLUEPRINTS / WIZARD / ...)-->
+  <!-- ========================================================= -->
+  <div id="view-workspace" class="hidden-view min-h-screen flex flex-col w-full overflow-x-hidden">
+    <!-- Top Bar -->
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center cursor-pointer shrink-0" onclick="app.handleBrandClick()">
+          <img src="{% static 'paper_setter/examforge-logo.png' %}" alt="ExamForge Logo" class="h-7 sm:h-9 w-auto object-contain" />
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <button onclick="app.createNewPaper(true)" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-brand-900 hover:bg-brand-800 text-white text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center gap-1 shadow-sm transition">
+            <span>+ New<span class="hidden sm:inline"> Paper</span></span>
+          </button>
+          <button onclick="app.showWelcome()" title="Welcome Page" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hidden sm:inline-flex">
+            <span class="material-symbols-outlined text-[20px]">home</span>
+          </button>
+          <div id="user-badge-wrap" class="flex items-center gap-1.5 sm:gap-2">
+            <span id="trial-pill" class="hidden sm:inline-flex whitespace-nowrap text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200"></span>
+            <button id="btn-upgrade-account" onclick="app.openAuth('register')" class="hidden px-2.5 py-1.5 rounded-lg bg-brand-50 text-brand-800 border border-brand-200 text-xs font-semibold whitespace-nowrap hover:bg-brand-100">Register</button>
+            <button onclick="app.toggleUserMenu()" id="user-initials-btn" title="Profile" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-900 text-white font-bold text-xs flex items-center justify-center shrink-0">EV</button>
+            <button onclick="app.logout()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-1.5 sm:px-2 py-1 rounded-lg hover:bg-slate-100 whitespace-nowrap">Exit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Navigation Tabs -->
+      <div class="max-w-7xl mx-auto px-2 sm:px-6 border-t border-slate-100 flex flex-wrap items-center gap-0.5 sm:gap-1">
+        <button id="nav-tab-dashboard" data-tab="dashboard" onclick="app.switchTab('dashboard')" class="nav-tab px-2.5 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">Dashboard</button>
+        <button id="nav-tab-blueprints" data-tab="blueprints" onclick="app.switchTab('blueprints')" class="nav-tab px-2.5 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">Blueprints</button>
+        <button id="nav-tab-wizard" data-tab="wizard" onclick="app.switchTab('wizard')" class="nav-tab px-2.5 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">Paper Wizard</button>
+        <button id="nav-tab-bank" data-tab="bank" onclick="app.switchTab('bank')" class="nav-tab px-2.5 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">Question Bank</button>
+        <button id="nav-tab-preview" data-tab="preview" onclick="app.switchTab('preview')" class="nav-tab px-2.5 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">Preview &amp; Export</button>
+        <button id="nav-tab-profile" data-tab="profile" onclick="app.switchTab('profile')" class="nav-tab px-2.5 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">Profile</button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8">
+      <!-- ==================== DASHBOARD TAB ==================== -->
+      <section id="tab-dashboard" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-700">ACADEMIC WORKSPACE</p>
+            <h1 id="dash-welcome-name" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Welcome, Dr. Elena Vance</h1>
+            <p id="dash-welcome-sub" class="text-sm text-slate-500 mt-1">Associate Professor, Computer Science and Engineering • Greenfield Institute of Technology</p>
+          </div>
+          <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm self-start">
+            <span class="material-symbols-outlined text-[18px] text-brand-700">calendar_month</span>
+            <span id="dash-term">Academic Term: Fall 2026</span>
+          </div>
+        </div>
+
+        <!-- Primary CTA Card -->
+        <div class="bg-gradient-to-r from-brand-900 to-brand-700 rounded-2xl p-6 sm:p-8 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="max-w-2xl">
+            <h2 class="font-display text-xl sm:text-2xl font-bold">Create an Examination Paper</h2>
+            <p class="text-sm text-blue-100 mt-2 leading-relaxed">
+              Start from a blank exam setup or upload your syllabus PDFs and lecture notes to generate a structured, Bloom's-balanced question paper.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-3 shrink-0">
+            <button onclick="app.createNewPaper(true)" class="px-5 py-2.5 rounded-xl bg-white text-brand-900 font-semibold text-sm hover:bg-blue-50 transition shadow-sm">
+              Launch Paper Wizard
+            </button>
+            <button onclick="app.createNewPaper(true, 2)" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm border border-white/25 transition">
+              Import Notes / PDFs
+            </button>
+          </div>
+        </div>
+
+        <!-- Metrics Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wide">
+              <span>Papers Generated</span>
+              <span class="material-symbols-outlined text-brand-700">description</span>
+            </div>
+            <p id="metric-papers" class="font-display text-3xl font-extrabold text-slate-900 mt-2">0</p>
+            <p id="metric-papers-sub" class="text-xs text-slate-500 mt-1">No papers yet</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wide">
+              <span>Question Bank Repository</span>
+              <span class="material-symbols-outlined text-brand-700">library_books</span>
+            </div>
+            <p id="metric-bank" class="font-display text-3xl font-extrabold text-slate-900 mt-2">0</p>
+            <p class="text-xs text-slate-500 mt-1">Verified items across subjects</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wide">
+              <span>Saved Blueprints</span>
+              <span class="material-symbols-outlined text-brand-700">grid_view</span>
+            </div>
+            <p id="metric-blueprints" class="font-display text-3xl font-extrabold text-slate-900 mt-2">0</p>
+            <p class="text-xs text-slate-500 mt-1">Reusable templates &amp; presets</p>
+          </div>
+        </div>
+
+        <!-- Recent Papers Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display font-bold text-slate-900">Recent &amp; Saved Question Papers</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Open, duplicate, export PDF, or delete your created papers</p>
+            </div>
+            <button onclick="app.createNewPaper(true)" class="px-4 py-2 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold self-start sm:self-auto">
+              + Create New Paper
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-5">Course &amp; Paper Title</th>
+                  <th class="py-3 px-4">Marks</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="papers-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== BLUEPRINTS TAB ==================== -->
+      <section id="tab-blueprints" class="hidden-view space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Examination Templates</p>
+            <h1 class="font-display text-2xl font-bold text-slate-900">Saved Blueprints</h1>
+            <p class="text-sm text-slate-500 mt-1">Create custom reusable exam structures or launch a blueprint in the Paper Wizard.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="app.switchTab('dashboard')" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">&larr; Dashboard</button>
+            <button onclick="app.openBlueprintModal()" class="px-4 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold hover:bg-brand-800">+ New Blueprint</button>
+          </div>
+        </div>
+        <div id="blueprints-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- ==================== PAPER WIZARD TAB ==================== -->
+      <section id="tab-wizard" class="hidden-view space-y-6">
+        <!-- 4-Step Progress Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <button onclick="app.setWizardStep(1)" id="wiz-step-btn-1" class="wiz-step-btn text-left p-3 rounded-xl border transition">
+              <div class="text-[11px] font-bold uppercase tracking-wider">Step 1</div>
+              <div class="text-sm font-semibold mt-0.5">Exam Details &amp; Structure</div>
+            </button>
+            <button onclick="app.setWizardStep(2)" id="wiz-step-btn-2" class="wiz-step-btn text-left p-3 rounded-xl border transition">
+              <div class="text-[11px] font-bold uppercase tracking-wider">Step 2</div>
+              <div class="text-sm font-semibold mt-0.5">Notes &amp; PDF Ingestion</div>
+            </button>
+            <button onclick="app.setWizardStep(3)" id="wiz-step-btn-3" class="wiz-step-btn text-left p-3 rounded-xl border transition">
+              <div class="text-[11px] font-bold uppercase tracking-wider">Step 3</div>
+              <div class="text-sm font-semibold mt-0.5">Difficulty &amp; Marks</div>
+            </button>
+            <button onclick="app.setWizardStep(4)" id="wiz-step-btn-4" class="wiz-step-btn text-left p-3 rounded-xl border transition">
+              <div class="text-[11px] font-bold uppercase tracking-wider">Step 4</div>
+              <div class="text-sm font-semibold mt-0.5">Review &amp; Refine</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div id="wizard-step-1" class="space-y-6">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Exam Details &amp; Structure</h1>
+            <p class="text-sm text-slate-600 mt-1">Configure your examination parameters, subject, section-wise mark distribution, and duration.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-display font-bold text-slate-900">Quick-Select Standard Exam Presets (Optional)</h3>
+                <p class="text-xs text-slate-500">Auto-fills structure, marks, duration, and sections</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="app.applyPreset('mid')" class="px-3.5 py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 text-xs font-semibold hover:bg-brand-100">Load CS-401 Mid-Sem Preset (50M, 90 Mins)</button>
+                <button onclick="app.applyPreset('end')" class="px-3.5 py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 text-xs font-semibold hover:bg-brand-100">Load End-Sem Preset (100M, 180 Mins)</button>
+                <button onclick="app.applyPreset('reset')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Reset to 0</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <h3 class="font-display font-bold text-slate-900">Exam Identity &amp; Metadata</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Exam Name <span class="text-rose-600">*</span></label>
+                  <input id="wiz-title" type="text" placeholder="e.g., Mid-Semester Examination - Operating Systems" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Subject Preset (Optional — or enter any Subject below)</label>
+                  <select id="wiz-subject" onchange="app.onSubjectSelect()" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Subject / Course Name <span class="text-rose-600">*</span></label>
+                  <input id="wiz-subject-name-custom" type="text" placeholder="Enter any subject (e.g., Quantum Physics, Economics)" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Course Code (Optional)</label>
+                  <input id="wiz-subject-custom" type="text" placeholder="e.g., PHY-201 or CS-401" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Academic Term</label>
+                  <input id="wiz-term" type="text" value="Fall 2026" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Exam Date &amp; Shift</label>
+                  <input id="wiz-date" type="text" placeholder="e.g., Dec 18, 2026 • Morning Shift" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Institution</label>
+                  <input id="wiz-institution" type="text" value="Greenfield Institute of Technology" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+                  <input id="wiz-department" type="text" value="Department of Computer Science and Engineering" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-6">
+              <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+                <h3 class="font-display font-bold text-slate-900">College / University Logo (Optional)</h3>
+                <p class="text-xs text-slate-500">Displayed at the top of the A4 question paper header for both trial &amp; registered users.</p>
+                <div class="flex items-center gap-4 pt-1">
+                  <img id="wiz-logo-preview" src="" alt="Logo preview" class="hidden w-14 h-14 object-contain rounded-lg border border-slate-200 p-1 bg-slate-50" />
+                  <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[18px]">upload</span> Upload College Logo
+                    <input type="file" accept="image/*" class="hidden" onchange="app.uploadLogo(this.files[0])" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-display font-bold text-slate-900">Marks, Duration &amp; Volume</h3>
+                  <span class="text-[11px] font-semibold text-brand-700">Auto-synced</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Total Marks</label>
+                    <input id="wiz-total-marks" type="number" min="0" value="50" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Duration (Mins)</label>
+                    <input id="wiz-duration" type="number" min="0" value="90" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Passing Marks</label>
+                    <input id="wiz-passing" type="number" min="0" value="20" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold" />
+                  </div>
+                </div>
+                <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer pt-1">
+                  <input id="wiz-negative" type="checkbox" class="mt-0.5 rounded border-slate-300 text-brand-800" />
+                  <span><strong>Negative Marking:</strong> Deduct 25% of question marks for incorrect Multiple Choice responses.</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Sections -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-display font-bold text-slate-900">Section-Wise Structure &amp; Question Types</h3>
+                <p id="wiz-section-summary" class="text-xs text-slate-500 mt-0.5">0 Active Sections • 0 Marks</p>
+              </div>
+              <button onclick="app.addWizardSection()" class="px-3.5 py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 text-xs font-semibold hover:bg-brand-100 self-start">
+                + Add Section
+              </button>
+            </div>
+            <div id="wiz-sections-list" class="space-y-3"></div>
+          </div>
+
+          <div id="wiz-step1-error" class="hidden-view rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800"></div>
+
+          <div class="flex justify-end gap-3">
+            <button onclick="app.saveStep1AndContinue()" class="px-6 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">
+              Save &amp; Continue to Notes Ingestion &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Notes & PDF Ingestion -->
+        <div id="wizard-step-2" class="hidden-view space-y-6">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Notes &amp; PDF Ingestion</h1>
+            <p class="text-sm text-slate-600 mt-1">Upload any syllabus file or PDF, paste lecture notes, or link a reference URL to extract key topics.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div>
+              <h3 class="font-display text-lg font-bold text-slate-900">Notes, Syllabus &amp; Document Ingestion</h3>
+              <p class="text-xs text-slate-500 mt-1">Upload any syllabus file or PDF, paste lecture notes, or link a reference URL to extract key topics and align questions to your curriculum.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="space-y-4">
+                <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50/70">
+                  <span class="material-symbols-outlined text-[32px] text-brand-700">cloud_upload</span>
+                  <p class="text-sm font-semibold text-slate-800 mt-2">Upload Any Syllabus File or PDF</p>
+                  <p class="text-xs text-slate-500 mt-1">Supports PDF, DOCX, PPTX, XLSX, TXT, HTML, CSV, and all other file types (multiple files allowed)</p>
+                  <div class="mt-4 flex flex-wrap justify-center gap-2">
+                    <label class="cursor-pointer px-4 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold hover:bg-brand-800">
+                      + Add More Files
+                      <input id="ingest-files-input" type="file" multiple class="hidden" onchange="app.stageFiles(this.files)" />
+                    </label>
+                  </div>
+                  <div id="staged-files-list" class="mt-3 text-xs text-slate-600 space-y-1"></div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Reference Syllabus / Docs URL (Optional)</label>
+                  <input id="ingest-url-input" type="url" placeholder="https://department.edu/syllabus-cs401" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <label class="block text-xs font-semibold text-slate-700">Paste Syllabus Units or Lecture Notes</label>
+                <textarea id="ingest-text-input" rows="8" placeholder="Paste syllabus topics, unit outlines, or lecture notes here..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                <button onclick="app.ingestSyllabus()" class="w-full py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold">
+                  Ingest &amp; Extract Topics
+                </button>
+              </div>
+            </div>
+
+            <div id="ingested-docs-container" class="pt-4 border-t border-slate-200 space-y-3"></div>
+          </div>
+
+          <div class="flex justify-between">
+            <button onclick="app.setWizardStep(1)" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700">&larr; Back</button>
+            <button onclick="app.setWizardStep(3)" class="px-6 py-2.5 rounded-xl bg-brand-900 text-white text-sm font-semibold">Continue to Difficulty &amp; Bloom &rarr;</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Difficulty & Bloom Calibration -->
+        <div id="wizard-step-3" class="hidden-view space-y-6">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Difficulty &amp; Marks</h1>
+            <p class="text-sm text-slate-600 mt-1">Calibrate Easy, Medium, and Hard difficulty balance alongside Bloom's Taxonomy cognitive levels.</p>
+          </div>
+
+          <div class="bg-brand-50/70 border border-brand-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display font-bold text-brand-900">Calibrate Difficulty Rigor &amp; Cognitive Depth</h3>
+              <p class="text-xs text-slate-600 mt-1">
+                Balance your assessment across foundational recall, conceptual application, and higher-order problem solving.
+                Ensure Easy + Medium + Hard weights total <strong>100%</strong> before continuing to Review &amp; Refine.
+              </p>
+            </div>
+            <span id="lbl-diff-total" class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shrink-0">Total: 100%</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <h3 class="font-display font-bold text-slate-900">Difficulty Balance (%)</h3>
+              <p class="text-xs text-slate-500">Controls the mark and question distribution across difficulty tiers in every section.</p>
+              <div class="space-y-3">
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1"><span>Easy <span class="font-normal text-slate-500">(Core definitions &amp; direct recall)</span></span><span id="lbl-diff-easy">30%</span></div>
+                  <input id="rng-diff-easy" type="range" min="0" max="100" value="30" oninput="app.syncSliders()" class="w-full accent-emerald-600" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1"><span>Medium <span class="font-normal text-slate-500">(Conceptual understanding &amp; standard problems)</span></span><span id="lbl-diff-medium">50%</span></div>
+                  <input id="rng-diff-medium" type="range" min="0" max="100" value="50" oninput="app.syncSliders()" class="w-full accent-amber-500" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1"><span>Hard <span class="font-normal text-slate-500">(Case-based analysis, proofs &amp; evaluation)</span></span><span id="lbl-diff-hard">20%</span></div>
+                  <input id="rng-diff-hard" type="range" min="0" max="100" value="20" oninput="app.syncSliders()" class="w-full accent-rose-600" />
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <h3 class="font-display font-bold text-slate-900">Bloom's Taxonomy Cognitive Weights (%)</h3>
+              <p class="text-xs text-slate-500">Align questions with academic outcome standards from foundational knowledge (Remember) to critical judgment (Evaluate).</p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div><label class="block text-xs font-semibold mb-1">Remember <span class="block text-[10px] font-normal text-slate-400">Recall facts</span></label><input id="bloom-remember" type="number" min="0" max="100" value="15" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-semibold mb-1">Understand <span class="block text-[10px] font-normal text-slate-400">Explain ideas</span></label><input id="bloom-understand" type="number" min="0" max="100" value="25" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-semibold mb-1">Apply <span class="block text-[10px] font-normal text-slate-400">Solve scenarios</span></label><input id="bloom-apply" type="number" min="0" max="100" value="30" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-semibold mb-1">Analyze <span class="block text-[10px] font-normal text-slate-400">Compare &amp; trace</span></label><input id="bloom-analyze" type="number" min="0" max="100" value="20" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-semibold mb-1">Evaluate <span class="block text-[10px] font-normal text-slate-400">Justify &amp; critique</span></label><input id="bloom-evaluate" type="number" min="0" max="100" value="10" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-between">
+            <button onclick="app.setWizardStep(2)" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700">&larr; Back</button>
+            <button id="btn-generate-paper" onclick="app.generateQuestions()" class="px-6 py-3 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm">
+              Continue to Review &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 4: Review & Refine -->
+        <div id="wizard-step-4" class="hidden-view space-y-6">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Review &amp; Refine</h1>
+            <p class="text-sm text-slate-600 mt-1">Inspect prepared questions, edit wording or marks, replace from the Question Bank, or regenerate without duplicates.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display font-bold text-slate-900">Question Audit &amp; Controls</h3>
+              <p class="text-xs text-slate-500">Adjust individual items below before moving to the Question Bank.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="app.setWizardStep(3)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">&larr; Back to Difficulty &amp; Marks</button>
+              <button onclick="app.switchTab('bank')" class="px-5 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold hover:bg-brand-800">Proceed to Question Bank &rarr;</button>
+            </div>
+          </div>
+
+          <div id="review-questions-list" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- ==================== QUESTION BANK TAB ==================== -->
+      <section id="tab-bank" class="hidden-view space-y-6">
+        <!-- Active Paper Bar -->
+        <div class="bg-brand-50 border border-brand-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p id="bank-active-bar" class="text-xs font-bold text-brand-900 uppercase tracking-wide">Active Exam Paper — 0 Questions • 0 Marks</p>
+            <p id="bank-active-title" class="text-sm font-semibold text-slate-800 mt-0.5">No active paper selected</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="app.switchTab('wizard', 4)" class="px-3.5 py-2 rounded-xl bg-white border border-brand-200 text-xs font-semibold text-brand-800">&larr; Back to Paper Wizard</button>
+            <button onclick="app.switchTab('preview')" class="px-4 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold">Proceed to Preview &amp; Export</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Institutional Repository &rsaquo; Verified Question Bank</p>
+            <h1 class="font-display text-2xl font-bold text-slate-900">Question Bank</h1>
+            <p class="text-sm text-slate-500 mt-1">Review, filter, check semantic similarity, and add verified questions to your active paper.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-bank-dash" onclick="app.switchTab('dashboard')" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">&larr; Dashboard</button>
+            <button onclick="app.openAddBankModal()" class="px-4 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold">+ Add Question</button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <input id="bank-search" type="text" placeholder="Search questions or topics..." oninput="app.loadQuestionBank()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+          <select id="bank-filter-subject" onchange="app.loadQuestionBank()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="">All Subjects</option></select>
+          <select id="bank-filter-diff" onchange="app.loadQuestionBank()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="">All Difficulties</option>
+            <option value="Easy">Easy</option>
+            <option value="Medium">Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+          <select id="bank-filter-type" onchange="app.loadQuestionBank()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="">All Types</option>
+            <option value="MCQ">MCQ</option>
+            <option value="Short Answer">Short Answer</option>
+            <option value="Long Answer">Long Answer</option>
+            <option value="Case-Based">Case-Based</option>
+          </select>
+          <select id="bank-filter-bloom" onchange="app.loadQuestionBank()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="">All Bloom's Levels</option>
+            <option value="Remember">Remember</option>
+            <option value="Understand">Understand</option>
+            <option value="Apply">Apply</option>
+            <option value="Analyze">Analyze</option>
+            <option value="Evaluate">Evaluate</option>
+          </select>
+        </div>
+
+        <div id="bank-questions-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== PREVIEW & EXPORT TAB ==================== -->
+      <section id="tab-preview" class="hidden-view space-y-6">
+        <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">Final Question Paper Preview &amp; Export</h1>
+            <span id="prev-set-pill" class="px-3 py-1 rounded-full bg-brand-50 text-brand-800 text-xs font-bold border border-brand-200">SET A • Draft</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="prev-search" type="text" placeholder="Search questions in paper..." oninput="app.renderPreview()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+            <button onclick="app.switchTab('wizard', 4)" class="text-xs font-semibold text-brand-700 hover:underline px-2">&larr; Back to Review &amp; Refine</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- A4 Paper Sheet -->
+          <div class="lg:col-span-8 bg-slate-200/60 p-3 sm:p-6 rounded-2xl border border-slate-200">
+            <div id="a4-paper-sheet" class="bg-white rounded-lg shadow-md border border-slate-300 p-6 sm:p-10 max-w-3xl mx-auto text-slate-900">
+              <!-- Filled dynamically -->
+            </div>
+          </div>
+
+          <!-- Audit & Export Sidebar -->
+          <aside class="no-print lg:col-span-4 space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-slate-900">Paper Audit &amp; Balance</h3>
+                <span id="audit-totals" class="text-xs font-bold text-brand-800">0 Marks • 0 Qs</span>
+              </div>
+              <div id="audit-difficulty-bars" class="space-y-2 text-xs"></div>
+              <div class="pt-2 border-t border-slate-100">
+                <p class="text-xs font-semibold text-slate-700 mb-2">Bloom's Taxonomy Coverage</p>
+                <div id="audit-bloom-pills" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <h3 class="font-display font-bold text-slate-900">Formatting Options</h3>
+              <label class="flex items-center justify-between text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Include University Header</span>
+                <input id="opt-header" type="checkbox" checked onchange="app.updateFormatting()" class="rounded text-brand-800" />
+              </label>
+              <label class="flex items-center justify-between text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Include Marking Scheme / Rubric</span>
+                <input id="opt-rubric" type="checkbox" onchange="app.updateFormatting()" class="rounded text-brand-800" />
+              </label>
+              <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+                <span>College Logo</span>
+                <label class="cursor-pointer text-brand-700 font-semibold hover:underline">
+                  Add / Change Logo
+                  <input type="file" accept="image/*" class="hidden" onchange="app.uploadLogo(this.files[0])" />
+                </label>
+              </div>
+              <button onclick="app.shuffleSet()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 inline-flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">shuffle</span>
+                Shuffle Question Order (Set A/B)
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5">
+              <button onclick="app.downloadPdf()" class="w-full py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm">
+                <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+                Download Print-Ready PDF
+              </button>
+              <button onclick="app.downloadDocx()" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold inline-flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">description</span>
+                Export Word (.DOC)
+              </button>
+              <button id="btn-save-paper-dash" onclick="app.savePaperFinal()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">save</span>
+                Save Paper to Dashboard
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== PROFILE TAB (REGISTERED ONLY) ==================== -->
+      <section id="tab-profile" class="hidden-view space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Faculty Account</p>
+            <h1 class="font-display text-2xl font-bold text-slate-900">Educator Profile &amp; Settings</h1>
+            <p class="text-sm text-slate-500 mt-1">Manage your institutional credentials, default header details, and account security.</p>
+          </div>
+          <button onclick="app.switchTab('dashboard')" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 self-start">&larr; Back to Dashboard</button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Total Papers</p>
+            <p id="prof-stat-papers" class="font-display text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Finalized</p>
+            <p id="prof-stat-finalized" class="font-display text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Blueprints</p>
+            <p id="prof-stat-blueprints" class="font-display text-2xl font-extrabold text-brand-800 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Bank Contributions</p>
+            <p id="prof-stat-questions" class="font-display text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          </div>
+        </div>
+
+        <form onsubmit="app.saveProfile(event)" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5 max-w-3xl">
+          <div class="flex items-center gap-4 pb-4 border-b border-slate-100">
+            <div id="prof-avatar-large" class="w-14 h-14 rounded-2xl bg-brand-900 text-white font-display font-bold text-xl flex items-center justify-center">EF</div>
+            <div>
+              <h3 id="prof-heading-name" class="font-display font-bold text-lg text-slate-900">Faculty Member</h3>
+              <p id="prof-heading-email" class="text-xs text-slate-500">faculty@university.edu</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name (with academic title)</label>
+              <input id="prof-full-name" type="text" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Academic Designation</label>
+              <input id="prof-designation" type="text" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">University / Institution</label>
+              <input id="prof-institution" type="text" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+              <input id="prof-department" type="text" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Default Academic Term</label>
+              <input id="prof-term" type="text" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Institutional Email</label>
+              <input id="prof-email" type="email" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">New Password (Optional — leave blank to keep current)</label>
+              <input id="prof-new-password" type="password" minlength="6" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Save Profile Changes</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALS (EDIT QUESTION / ADD BANK / BLUEPRINT / FEEDBACK)  -->
+  <!-- ========================================================= -->
+  <div id="modal-backdrop" class="hidden-view fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- Edit Paper Question Modal -->
+    <div id="modal-edit-pq" class="hidden-view bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg">Edit Paper Question</h3>
+        <button onclick="app.closeModals()" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <input type="hidden" id="edit-pq-id" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Question Text</label>
+          <textarea id="edit-pq-text" rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Marks</label>
+            <input id="edit-pq-marks" type="number" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Difficulty</label>
+            <select id="edit-pq-diff" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option>Easy</option><option>Medium</option><option>Hard</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Bloom's Level</label>
+            <select id="edit-pq-bloom" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option>Remember</option><option>Understand</option><option>Apply</option><option>Analyze</option><option>Evaluate</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Marking Scheme / Rubric</label>
+          <input id="edit-pq-rubric" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="app.closeModals()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancel</button>
+        <button onclick="app.saveEditedPQ()" class="px-5 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold">Save Changes</button>
+      </div>
+    </div>
+
+    <!-- Add Question to Bank Modal (with Live Semantic Duplicate Check) -->
+    <div id="modal-add-bank" class="hidden-view bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg">Add Verified Question to Bank</h3>
+        <button onclick="app.closeModals()" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Subject</label><select id="new-q-subject" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select></div>
+          <div><label class="block text-xs font-semibold mb-1">Or Custom Subject</label><input id="new-q-custom-subject" type="text" placeholder="Any subject name..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Topic</label><input id="new-q-topic" type="text" placeholder="e.g., Deadlock Avoidance" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Question Text</label>
+          <textarea id="new-q-text" rows="3" placeholder="Enter question stem..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          <div id="dup-check-result" class="mt-2 text-xs"></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div><label class="block text-xs font-semibold mb-1">Type</label><select id="new-q-type" class="w-full px-2 py-2 rounded-lg border border-slate-300 text-xs bg-white"><option>MCQ</option><option selected>Short Answer</option><option>Long Answer</option><option>Case-Based</option></select></div>
+          <div><label class="block text-xs font-semibold mb-1">Difficulty</label><select id="new-q-diff" class="w-full px-2 py-2 rounded-lg border border-slate-300 text-xs bg-white"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></div>
+          <div><label class="block text-xs font-semibold mb-1">Bloom's</label><select id="new-q-bloom" class="w-full px-2 py-2 rounded-lg border border-slate-300 text-xs bg-white"><option>Remember</option><option selected>Understand</option><option>Apply</option><option>Analyze</option><option>Evaluate</option></select></div>
+          <div><label class="block text-xs font-semibold mb-1">Marks</label><input id="new-q-marks" type="number" min="1" value="5" class="w-full px-2 py-2 rounded-lg border border-slate-300 text-xs" /></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Answer / Marking Rubric</label>
+          <input id="new-q-rubric" type="text" placeholder="Key points & mark split..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-between items-center pt-2">
+        <button onclick="app.checkBankDuplicate()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">Check Semantic Duplicates</button>
+        <div class="flex gap-2">
+          <button onclick="app.closeModals()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancel</button>
+          <button onclick="app.saveNewBankQuestion()" class="px-5 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold">Save to Bank</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Blueprint Modal -->
+    <div id="modal-blueprint" class="hidden-view bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg">Create Reusable Blueprint</h3>
+        <button onclick="app.closeModals()" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="space-y-3">
+        <div><label class="block text-xs font-semibold mb-1">Blueprint Title</label><input id="bp-title" type="text" placeholder="e.g., Unit Test Blueprint (30M)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Total Marks</label><input id="bp-marks" type="number" value="50" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Duration (Mins)</label><input id="bp-duration" type="number" value="90" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="app.closeModals()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancel</button>
+        <button onclick="app.saveBlueprint()" class="px-5 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold">Save Blueprint</button>
+      </div>
+    </div>
+
+    <!-- Post-Download Feedback Modal -->
+    <div id="modal-feedback" class="hidden-view bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg">Paper Exported Successfully!</h3>
+        <button onclick="app.closeModals()" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <p class="text-xs text-slate-600">How was the quality and Bloom's alignment of your generated question paper?</p>
+      <div class="flex gap-2" id="feedback-stars">
+        <button onclick="app.setFeedbackRating(1)" class="star-btn px-3 py-1.5 rounded-lg border text-sm">1 ★</button>
+        <button onclick="app.setFeedbackRating(2)" class="star-btn px-3 py-1.5 rounded-lg border text-sm">2 ★</button>
+        <button onclick="app.setFeedbackRating(3)" class="star-btn px-3 py-1.5 rounded-lg border text-sm">3 ★</button>
+        <button onclick="app.setFeedbackRating(4)" class="star-btn px-3 py-1.5 rounded-lg border text-sm">4 ★</button>
+        <button onclick="app.setFeedbackRating(5)" class="star-btn px-3 py-1.5 rounded-lg border text-sm bg-brand-50 border-brand-500 text-brand-900 font-bold">5 ★</button>
+      </div>
+      <textarea id="feedback-comments" rows="3" placeholder="Optional feedback for ExamForge..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="app.closeModals()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Skip</button>
+        <button onclick="app.submitFeedback()" class="px-5 py-2 rounded-xl bg-brand-900 text-white text-xs font-semibold">Submit Feedback</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'paper_setter/app.js' %}"></script>
+</body>
+</html>
